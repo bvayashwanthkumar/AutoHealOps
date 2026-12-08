@@ -1,0 +1,4 @@
+# AutoHealOps restricted recovery permission
+# Install using visudo after verifying file ownership and permissions.
+
+nagios ALL=(root) NOPASSWD: /usr/bin/python3 /opt/autohealops/controller/recover.py

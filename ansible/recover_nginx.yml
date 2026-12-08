@@ -1,0 +1,27 @@
+---
+- name: AutoHealOps - Nginx Self-Healing
+  hosts: webservers
+  connection: local
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Ensure Nginx is running
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Verify Nginx HTTP response
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+        timeout: 10
+      register: nginx_health
+      retries: 3
+      delay: 2
+      until: nginx_health.status == 200
+
+    - name: Display recovery result
+      ansible.builtin.debug:
+        msg: "AutoHealOps: Nginx is healthy (HTTP {{ nginx_health.status }})"

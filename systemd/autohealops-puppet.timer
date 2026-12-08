@@ -1,0 +1,11 @@
+[Unit]
+Description=Run AutoHealOps Puppet Every 2 Minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+Unit=autohealops-puppet.service
+
+[Install]
+WantedBy=timers.target

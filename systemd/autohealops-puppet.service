@@ -1,0 +1,8 @@
+[Unit]
+Description=AutoHealOps Puppet Configuration Drift Correction
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/puppetlabs/bin/puppet apply /opt/autohealops/puppet/nginx.pp
+TimeoutStartSec=60

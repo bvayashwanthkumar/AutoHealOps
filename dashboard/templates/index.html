@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoHealOps Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="container">
+        <header>
+            <div>
+                <h1>AutoHealOps</h1>
+                <p>Self-Healing Infrastructure Dashboard</p>
+            </div>
+            <span id="nginx-status" class="status">Checking...</span>
+        </header>
+
+        <section class="metrics">
+            <div class="card">
+                <p>Total Incidents</p>
+                <h2 id="total">--</h2>
+            </div>
+            <div class="card">
+                <p>Successful Recoveries</p>
+                <h2 id="successful">--</h2>
+            </div>
+            <div class="card">
+                <p>Average Ansible Duration</p>
+                <h2 id="average">--</h2>
+            </div>
+        </section>
+
+<section class="panel health-panel">
+    <h2>System Health</h2>
+
+    <div class="health-row">
+        <span>Nginx Web Server</span>
+        <span id="nginx-health" class="health-value">
+            Checking...
+        </span>
+    </div>
+
+    <div class="health-row">
+        <span>Puppet Drift Correction Timer</span>
+        <span id="puppet-health" class="health-value">
+            Checking...
+        </span>
+    </div>
+</section>
+
+        <section class="panel">
+            <h2>Recent Recovery Incidents</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidents">
+                        <tr>
+                            <td colspan="4">Loading incidents...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            <span>AutoHealOps · Monitoring Dashboard</span>
+            <span>Refreshes every 10 seconds</span>
+        </footer>
+    </main>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const [statsResponse, incidentsResponse, statusResponse] =
+                    await Promise.all([
+                        fetch("/api/stats"),
+                        fetch("/api/incidents"),
+                        fetch("/api/status")
+                    ]);
+
+                if (!statsResponse.ok ||
+                    !incidentsResponse.ok ||
+                    !statusResponse.ok) {
+                    throw new Error("API request failed");
+                }
+
+                const stats = await statsResponse.json();
+                const incidents = await incidentsResponse.json();
+                const status = await statusResponse.json();
+
+                document.getElementById("total").textContent =
+                    stats.total_incidents;
+
+                document.getElementById("successful").textContent =
+                    stats.successful_recoveries;
+
+                document.getElementById("average").textContent =
+                    stats.average_recovery_duration_seconds === null
+                        ? "N/A"
+                        : stats.average_recovery_duration_seconds + "s";
+
+                const badge = document.getElementById("nginx-status");
+                const active = status.nginx === "active";
+
+                badge.textContent = active
+                    ? "Nginx Running"
+                    : "Nginx Not Running";
+
+                badge.className = active
+                    ? "status healthy"
+                    : "status unhealthy";
+
+const nginxHealth = document.getElementById("nginx-health");
+nginxHealth.textContent = active ? "● Running" : "● Inactive";
+nginxHealth.className = active
+    ? "health-value health-good"
+    : "health-value health-bad";
+
+const puppetHealth = document.getElementById("puppet-health");
+const puppetActive = status.puppet_timer === "active";
+
+puppetHealth.textContent = puppetActive
+    ? "● Active"
+    : "● Inactive";
+
+puppetHealth.className = puppetActive
+    ? "health-value health-good"
+    : "health-value health-bad";
+
+
+                const tbody = document.getElementById("incidents");
+                tbody.replaceChildren();
+
+                if (incidents.length === 0) {
+                    const row = tbody.insertRow();
+                    const cell = row.insertCell();
+                    cell.colSpan = 4;
+                    cell.textContent = "No incidents recorded.";
+                }
+
+                for (const incident of incidents) {
+                    const row = tbody.insertRow();
+
+                    row.insertCell().textContent = incident.id;
+                    row.insertCell().textContent = incident.service;
+                    row.insertCell().textContent = incident.status;
+                    row.insertCell().textContent =
+                        incident.duration_seconds === null
+                            ? "N/A"
+                            : incident.duration_seconds + "s";
+                }
+            } catch (error) {
+                console.error("Dashboard update failed:", error);
+
+                const badge = document.getElementById("nginx-status");
+                badge.textContent = "Status Unavailable";
+                badge.className = "status unhealthy";
+            }
+        }
+
+        loadDashboard();
+        setInterval(loadDashboard, 10000);
+    </script>
+</body>
+</html>
